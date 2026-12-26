@@ -1593,7 +1593,7 @@ static int bindfs_fsync(const char *path, int isdatasync,
    understanding from the osxfuse example file:
    https://github.com/osxfuse/fuse/blob/master/example/fusexmp_fh.c */
 
-#ifdef HAVE_FUSE_T
+#ifdef __APPLE__
 static int bindfs_setxattr(const char *path, const char *name, const char *value,
                            size_t size, int flags, uint32_t position)
 #else
@@ -1613,7 +1613,7 @@ static int bindfs_setxattr(const char *path, const char *name, const char *value
     if (real_path == NULL)
         return -errno;
 
-#if HAVE_FUSE_T
+#ifdef __APPLE__
     if (!strncmp(name, XATTR_APPLE_PREFIX, sizeof(XATTR_APPLE_PREFIX) - 1)) {
         flags &= ~(XATTR_NOSECURITY);
     }
@@ -1638,7 +1638,7 @@ static int bindfs_setxattr(const char *path, const char *name, const char *value
     return 0;
 }
 
-#ifdef HAVE_FUSE_T
+#ifdef __APPLE__
 static int bindfs_getxattr(const char *path, const char *name, char *value,
                            size_t size, uint32_t position)
 #else
@@ -1655,7 +1655,7 @@ static int bindfs_getxattr(const char *path, const char *name, char *value,
     if (real_path == NULL)
         return -errno;
 
-#if HAVE_FUSE_T
+#ifdef __APPLE__
     if (strcmp(name, A_KAUTH_FILESEC_XATTR) == 0) {
         char new_name[MAXPATHLEN];
         memcpy(new_name, A_KAUTH_FILESEC_XATTR, sizeof(A_KAUTH_FILESEC_XATTR));
