@@ -57,6 +57,12 @@ jobs:
             clang_major_version: null
             runs-on: macos-15
             fuse_package: fuse-t
+          # DarwinFUSE, clang
+          - cc: clang
+            cxx: clang++
+            clang_major_version: null
+            runs-on: macos-15
+            fuse_package: darwinfuse
     steps:
       - name: Add Clang/LLVM repositories
         if: "${{ runner.os == 'Linux' && contains(matrix.cxx, 'clang') }}"
@@ -84,15 +90,35 @@ jobs:
           set -x
 
           # Installing MacFUSE requires visiting the MacOS recovery environment,
-          # so testing it in CI seems to be hopeless. Therefore we only test with fuse-t.
-          # Apparently the best security is making it so inconvenient that you can't run the thing at all.
-          if [[ ${{ matrix.fuse_package }} = fuse-t ]]; then
-            sudo mkdir -p /usr/local/include  # https://github.com/macos-fuse-t/fuse-t/issues/77
-            brew tap macos-fuse-t/homebrew-cask
-            brew install fuse-t
-          else
-            false  # should never get here
-          fi
+          # so testing it in CI seems to be hopeless. Apparently the best security
+          # is making it so inconvenient that you can't run the thing at all.
+          #
+          # DarwinFUSE needs no kernel extension and installs like any other
+          # library, so it can be tested here after all — see the note on this
+          # job for what that does and does not cover.
+          case "${{ matrix.fuse_package }}" in
+            fuse-t)
+              sudo mkdir -p /usr/local/include  # https://github.com/macos-fuse-t/fuse-t/issues/77
+              brew tap macos-fuse-t/homebrew-cask
+              brew install fuse-t
+              ;;
+            darwinfuse)
+              case "$(uname -m)" in
+                arm64)  archs=arm64 ;;
+                x86_64) archs=x86_64 ;;
+                *)      echo "unexpected arch: $(uname -m)" >&2; false ;;
+              esac
+              # Build only the host architecture; the runner does not run the
+              # other one, and a universal binary only doubles the build time.
+              git clone --depth 1 \
+                https://github.com/marcelcotta/DarwinFUSE.git "$RUNNER_TEMP/DarwinFUSE"
+              make -C "$RUNNER_TEMP/DarwinFUSE" ARCHS="$archs"
+              sudo make -C "$RUNNER_TEMP/DarwinFUSE" install ARCHS="$archs"
+              ;;
+            *)
+              false  # should never get here
+              ;;
+          esac
 
           brew install \
             autoconf \
